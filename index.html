@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Flecha Ligeira — jogo de arco e flecha</title>
+  <meta name="description" content="Jogo de arco e flecha em HTML5 para PC e celular, com ranking de pontuação.">
+  <meta name="theme-color" content="#1b2a3a">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icon.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="stage"><canvas id="game" width="960" height="540"></canvas></div>
+
+  <div id="hud-buttons">
+    <button id="btn-pause" class="icon hidden" aria-label="Pausar">⏸</button>
+    <button id="btn-sound" class="icon" aria-label="Som">🔊</button>
+    <button id="btn-full" class="icon" aria-label="Tela cheia">⛶</button>
+  </div>
+
+  <section id="menu" class="overlay">
+    <div class="panel">
+      <h1>Flecha<span>Ligeira</span></h1>
+      <p class="tagline">Um jogo de arco e flecha</p>
+      <div class="buttons">
+        <button id="btn-play" class="primary">▶ Jogar</button>
+        <button id="btn-ranking">🏆 Ranking</button>
+        <button id="btn-help">❓ Como jogar</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="help" class="overlay hidden">
+    <div class="panel">
+      <h2>Como jogar</h2>
+      <div class="cols">
+        <div>
+          <h3>🖥️ Computador</h3>
+          <ul>
+            <li><b>Mouse:</b> mova para subir/descer, segure o clique para puxar o arco e solte para atirar.</li>
+            <li><b>Teclado:</b> ↑/↓ ou W/S movem, <b>Espaço</b> puxa e solta a flecha.</li>
+            <li><b>P</b> ou <b>Esc</b> pausa.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>📱 Celular</h3>
+          <ul>
+            <li>Arraste o dedo no <b>lado esquerdo</b> da tela para subir/descer.</li>
+            <li>Segure o dedo no <b>lado direito</b> para puxar o arco e solte para atirar.</li>
+            <li>Jogue com o aparelho na horizontal.</li>
+          </ul>
+        </div>
+      </div>
+      <p>Quanto mais tempo você puxa o arco, mais rápida e reta a flecha voa. Flechas são limitadas em cada fase: se acabarem antes de cumprir o objetivo, você perde uma vida. Uma flecha que acerta vários balões seguidos faz <b>COMBO</b>. Flechas que sobrarem viram bônus!</p>
+      <button data-back>← Voltar</button>
+    </div>
+  </section>
+
+  <section id="ranking" class="overlay hidden">
+    <div class="panel">
+      <h2>🏆 Ranking</h2>
+      <p id="ranking-source" class="source"></p>
+      <ol id="ranking-list" class="rank"></ol>
+      <button data-back>← Voltar</button>
+    </div>
+  </section>
+
+  <section id="pause" class="overlay hidden">
+    <div class="panel small">
+      <h2>Pausado</h2>
+      <div class="buttons">
+        <button id="btn-resume" class="primary">▶ Continuar</button>
+        <button id="btn-quit">Sair para o menu</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="gameover" class="overlay hidden">
+    <div class="panel">
+      <h2>Fim de jogo</h2>
+      <div class="stats">
+        <div><small>Pontos</small><strong id="final-score">0</strong></div>
+        <div><small>Fase</small><strong id="final-level">1</strong></div>
+        <div><small>Precisão</small><strong id="final-acc">0%</strong></div>
+      </div>
+      <form id="score-form" autocomplete="off">
+        <input id="player-name" maxlength="16" placeholder="Seu nome" enterkeyhint="send" aria-label="Seu nome">
+        <button id="btn-submit" type="submit" class="primary">Salvar no ranking</button>
+      </form>
+      <p id="submit-status" class="status"></p>
+      <p id="gameover-source" class="source"></p>
+      <ol id="gameover-list" class="rank"></ol>
+      <div class="buttons row">
+        <button id="btn-again" class="primary">↻ Jogar de novo</button>
+        <button id="btn-menu">Menu</button>
+      </div>
+    </div>
+  </section>
+
+  <div id="rotate" class="hidden">
+    <div>📱↻<p>Gire o aparelho para a horizontal</p></div>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/leaderboard.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

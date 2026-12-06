@@ -1,0 +1,12 @@
+{
+  "name": "Flecha Ligeira",
+  "short_name": "Flecha",
+  "description": "Jogo de arco e flecha em HTML5",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0d1520",
+  "theme_color": "#1b2a3a",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}

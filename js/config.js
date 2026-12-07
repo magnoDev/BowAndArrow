@@ -9,8 +9,8 @@
  * definição; a segurança vem das políticas RLS definidas no schema.sql.
  */
 window.GAME_CONFIG = {
-  supabaseUrl: '',      // ex.: 'https://abcdefghijkl.supabase.co'
-  supabaseAnonKey: '',  // ex.: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...'
+  supabaseUrl: 'https://pyvkycpikvwwzqmyfgpa.supabase.co/rest/v1/',
+  supabaseAnonKey: 'sb_publishable_RtXWNj4F6ImLb3coeKjRDQ_Swu_gxrG',
   table: 'scores',
   rankingSize: 20,
 };

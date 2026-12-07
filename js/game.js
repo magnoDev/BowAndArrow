@@ -89,8 +89,8 @@
       setup(L) { L.goal = 6; addTarget(); },
     },
     {
-      name: 'Névoa Assombrada', desc: 'Fantasmas só podem ser atingidos quando estão visíveis.', arrows: 24, theme: 'night', label: 'Fantasmas',
-      setup(L) { L.goal = 12; L.queue = 12; L.spawnT = 0.3; L.every = 1.6; L.maxAlive = 4; },
+      name: 'Névoa Assombrada', desc: 'Fantasmas só podem ser atingidos visíveis. Alguns ziguezagueiam, outros dão investidas!', arrows: 24, theme: 'night', label: 'Fantasmas',
+      setup(L) { L.goal = 14; L.queue = 14; L.spawnT = 0.3; L.every = 1.2; L.maxAlive = 5; },
       update(L, dt) {
         spawner(L, dt, () => addGhost());
       },
@@ -138,14 +138,23 @@
     });
   }
   function addTarget() {
-    G.entities.push({ type: 'target', alive: true, counts: false, x: 860, y: H / 2, t: 0, speed: 1.1 * diff(), r: 44 });
+    // O alvo é desenhado como elipse (visto de lado): raio horizontal 20, vertical 44.
+    G.entities.push({ type: 'target', alive: true, counts: false, x: 860, y: H / 2, t: 0, speed: 1.1 * diff(), rx: 20, ry: 44 });
   }
+  const GHOST_KINDS = ['flutuante', 'ziguezague', 'investida'];
   function addGhost() {
     const d = diff();
+    const kind = GHOST_KINDS[randi(0, 2)];
+    const y = rand(120, GROUND - 90);
     G.entities.push({
-      type: 'ghost', alive: true, counts: true, harmful: true,
-      x: W + 40, y: rand(130, GROUND - 90), vx: -rand(28, 48) * d, t: rand(0, 6),
-      f: rand(1.2, 2.2), r: 24, alpha: 0,
+      type: 'ghost', kind, alive: true, counts: true, harmful: true,
+      x: W + 40, y, baseY: y, t: rand(0, 6), r: 24, alpha: 0,
+      vx: -(kind === 'ziguezague' ? rand(55, 110) : kind === 'investida' ? rand(25, 45) : rand(35, 95)) * d,
+      f: rand(1.0, 3.2),              // ritmo de aparecer/sumir
+      amp: rand(60, 140),             // amplitude do ziguezague
+      wf: rand(1.8, 3.6),             // frequência do ziguezague
+      chase: rand(0.3, 0.9),          // quanto persegue o jogador
+      dashT: rand(1.5, 3), dashing: 0, windup: 0, dvx: 0, dvy: 0,
     });
   }
   function addBoss() {
@@ -237,8 +246,13 @@
         e.t += dt * e.speed;
         e.y = H / 2 + 20 + Math.sin(e.t) * 165 + Math.sin(e.t * 2.7) * 25;
       },
+      hitTest(e, x, y) {
+        const dx = (x - e.x) / e.rx, dy = (y - e.y) / e.ry;
+        return dx * dx + dy * dy < 1;
+      },
       hit(e, a) {
-        const dist = Math.hypot(a.x - e.x, a.y - e.y);
+        // A pontuação depende da altura em que a flecha entra (anéis vistos de lado).
+        const dist = Math.abs(a.y - e.y);
         let pts, label;
         if (dist < 9) { pts = 300; label = 'NA MOSCA!'; G.arrows++; Sfx.bonus(); }
         else if (dist < 24) { pts = 150; label = 'Ótimo!'; Sfx.thud(); }
@@ -249,17 +263,52 @@
         floatText(e.x - 20, e.y - 75, label + (pts === 300 ? ' +1 flecha' : ''), pts === 300 ? '#ffe14d' : '#fff');
         e.speed += 0.18;
         burst(a.x, a.y, '#d8b07a', 8);
+        a.x = e.x + 4; // crava a ponta no centro do alvo
         return 'stick';
       },
     },
     ghost: {
       update(e, dt) {
+        const d = diff();
         e.t += dt;
-        e.x += e.vx * dt;
-        e.y += (G.player.y - e.y) * 0.22 * dt + Math.sin(e.t * 2) * 0.5;
-        const target = 0.5 + 0.5 * Math.sin(e.t * e.f);
+        let target = 0.5 + 0.5 * Math.sin(e.t * e.f);
+        if (e.kind === 'ziguezague') {
+          e.x += e.vx * dt;
+          e.baseY += (G.player.y - e.baseY) * e.chase * 0.5 * dt;
+          e.y = e.baseY + Math.sin(e.t * e.wf) * e.amp;
+        } else if (e.kind === 'investida') {
+          if (e.dashing > 0) {
+            // avança rápido na direção do jogador
+            e.dashing -= dt;
+            e.x += e.dvx * dt;
+            e.y += e.dvy * dt;
+            target = 1;
+          } else if (e.windup > 0) {
+            // tremida de aviso antes da investida
+            e.windup -= dt;
+            e.x += Math.sin(e.t * 60) * 1.5;
+            target = 1;
+            if (e.windup <= 0) {
+              const ang = Math.atan2(G.player.y - e.y, PLAYER_X - e.x);
+              const sp = rand(220, 320) * d;
+              e.dvx = Math.cos(ang) * sp;
+              e.dvy = Math.sin(ang) * sp;
+              e.dashing = rand(0.5, 0.8);
+            }
+          } else {
+            e.x += e.vx * dt;
+            e.y += Math.sin(e.t * 2.5) * 40 * dt;
+            e.dashT -= dt;
+            if (e.dashT <= 0 && e.x < W - 60) { e.windup = 0.45; e.dashT = rand(1.8, 3.2) / d; }
+          }
+        } else {
+          // flutuante: persegue o jogador com ondulação e muda de velocidade
+          e.x += e.vx * (0.7 + 0.6 * Math.sin(e.t * 0.9)) * dt;
+          e.y += (G.player.y - e.y) * e.chase * dt + Math.sin(e.t * 3) * 60 * dt;
+        }
+        e.y = clamp(e.y, 80, GROUND - 40);
         e.alpha += (target - e.alpha) * Math.min(1, dt * 6);
-        if (e.x < -50) { e.x = W + 40; }
+        if (e.x < -50) { e.x = W + 40; e.dashing = 0; e.windup = 0; }
       },
       hittable: (e) => e.alpha > 0.45,
       dangerous: (e) => e.alpha > 0.25,
@@ -907,7 +956,7 @@
       const radii = [44, 36, 26, 17, 9];
       ctx.save();
       ctx.translate(e.x, e.y);
-      ctx.scale(0.45, 1);
+      ctx.scale(e.rx / e.ry, 1);
       for (let i = 0; i < 5; i++) { ctx.fillStyle = rings[i]; circle(0, 0, radii[i]); }
       ctx.restore();
     },
@@ -1265,7 +1314,7 @@
     const res = await Leaderboard.submit({ name, score: G.score, level: levelNumber() });
     $('submit-status').textContent = res.source === 'global'
       ? 'Pontuação registrada no ranking global!'
-      : Leaderboard.remote ? 'Sem conexão: salvo apenas neste aparelho.' : 'Pontuação salva no ranking deste aparelho.';
+      : Leaderboard.remote ? `Falha no ranking global (${res.error || 'erro'}): salvo só neste aparelho.` : 'Pontuação salva no ranking deste aparelho.';
     $('score-form').classList.add('hidden');
     loadRanking($('gameover-list'), $('gameover-source'), res.entry);
   }
@@ -1277,7 +1326,7 @@
     li.textContent = 'Carregando...';
     listEl.appendChild(li);
     const res = await Leaderboard.top();
-    sourceEl.textContent = res.source === 'global' ? '🌎 Ranking global' : res.error ? '📱 Ranking local (global indisponível)' : '📱 Ranking deste aparelho';
+    sourceEl.textContent = res.source === 'global' ? '🌎 Ranking global' : res.error ? `📱 Ranking local (global indisponível: ${res.error})` : '📱 Ranking deste aparelho';
     listEl.innerHTML = '';
     if (!res.entries.length) {
       const e = document.createElement('li');

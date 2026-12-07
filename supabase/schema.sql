@@ -28,5 +28,9 @@ create policy "scores_insert" on public.scores
     and level between 1 and 999
   );
 
+-- Permissões da API (necessárias em projetos novos do Supabase)
+grant usage on schema public to anon, authenticated;
+grant select, insert on public.scores to anon, authenticated;
+
 -- Ninguém pode alterar ou apagar pelo site (só você, pelo painel do Supabase)
 revoke update, delete on public.scores from anon, authenticated;

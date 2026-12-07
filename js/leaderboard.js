@@ -4,7 +4,13 @@
   const cfg = window.GAME_CONFIG || {};
   const LOCAL_KEY = 'flechaLigeira.ranking.v1';
   const TABLE = encodeURIComponent(cfg.table || 'scores');
-  const remote = !!(cfg.supabaseUrl && cfg.supabaseAnonKey);
+  // Aceita a URL com ou sem "/rest/v1" e barras no final.
+  const BASE = String(cfg.supabaseUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '').replace(/\/+$/, '');
+  const KEY = String(cfg.supabaseAnonKey || '').trim();
+  const remote = !!(BASE && KEY);
+  // Chaves antigas (anon) são JWT e vão também no Authorization.
+  // Chaves novas (sb_publishable_...) NÃO são JWT: vão só no header apikey.
+  const IS_JWT = /^eyJ/.test(KEY);
 
   function sanitizeName(n) {
     return String(n || '')
@@ -29,7 +35,7 @@
 
   async function req(path, opts) {
     opts = opts || {};
-    const url = cfg.supabaseUrl.replace(/\/+$/, '') + '/rest/v1/' + path;
+    const url = BASE + '/rest/v1/' + path;
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 8000);
     try {
@@ -37,13 +43,16 @@
         method: opts.method || 'GET',
         body: opts.body,
         signal: ctrl.signal,
-        headers: Object.assign({
-          apikey: cfg.supabaseAnonKey,
-          Authorization: 'Bearer ' + cfg.supabaseAnonKey,
-          'Content-Type': 'application/json',
-        }, opts.headers || {}),
+        headers: Object.assign(
+          { apikey: KEY, 'Content-Type': 'application/json' },
+          IS_JWT ? { Authorization: 'Bearer ' + KEY } : {},
+          opts.headers || {}),
       });
-      if (!res.ok) throw new Error('HTTP ' + res.status);
+      if (!res.ok) {
+        let detail = '';
+        try { const j = await res.json(); detail = j.message || j.msg || j.error || j.hint || ''; } catch (e) { /* */ }
+        throw new Error('HTTP ' + res.status + (detail ? ' — ' + detail : ''));
+      }
       return res;
     } finally { clearTimeout(timer); }
   }
@@ -60,7 +69,7 @@
           return { source: 'global', entries: await r.json() };
         } catch (e) {
           console.warn('Ranking global indisponível:', e);
-          return { source: 'local', error: true, entries: loadLocal().slice(0, limit) };
+          return { source: 'local', error: e.message || true, entries: loadLocal().slice(0, limit) };
         }
       }
       return { source: 'local', entries: loadLocal().slice(0, limit) };
@@ -84,7 +93,7 @@
           return { ok: true, source: 'global', entry: e };
         } catch (err) {
           console.warn('Falha ao enviar ao ranking global:', err);
-          return { ok: false, source: 'local', entry: e };
+          return { ok: false, source: 'local', entry: e, error: err.name === 'AbortError' ? 'tempo esgotado' : err.message };
         }
       }
       return { ok: true, source: 'local', entry: e };

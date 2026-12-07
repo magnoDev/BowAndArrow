@@ -33,6 +33,24 @@ jobs:
         uses: actions/checkout@v4
       - name: Setup Pages
         uses: actions/configure-pages@v5
+      - name: Injetar configuração do Supabase
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::warning::Secrets SUPABASE_URL/SUPABASE_ANON_KEY não definidos: o site usará apenas o ranking local."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import os, pathlib
+          p = pathlib.Path("js/config.js")
+          s = p.read_text()
+          s = s.replace("__SUPABASE_URL__", os.environ["SUPABASE_URL"].strip())
+          s = s.replace("__SUPABASE_ANON_KEY__", os.environ["SUPABASE_ANON_KEY"].strip())
+          p.write_text(s)
+          PY
+          grep -q "__SUPABASE_" js/config.js && { echo "::error::Falha ao injetar a configuração"; exit 1; } || echo "Configuração injetada."
       - name: Upload artifact
         uses: actions/upload-pages-artifact@v3
         with:

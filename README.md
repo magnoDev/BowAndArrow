@@ -27,9 +27,8 @@ Depois da fase 7 o jogo recomeça mais difícil (+1 vida).
 
 ## Publicar no GitHub Pages
 
-1. Faça o merge deste código na branch `main`.
-2. No GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
-3. O workflow `.github/workflows/pages.yml` publica o site a cada push na `main`.
+1. No GitHub: **Settings → Pages → Build and deployment → Source: GitHub Actions**.
+2. O workflow `.github/workflows/static.yml` publica o site a cada push na `main`.
 
 ## Ranking global (opcional, gratuito)
 
@@ -37,10 +36,17 @@ Sem configuração, o ranking fica salvo **só no navegador de cada jogador**. P
 
 1. Crie um projeto gratuito em https://supabase.com.
 2. Em **SQL Editor**, cole e rode o conteúdo de [`supabase/schema.sql`](supabase/schema.sql).
-3. Em **Project Settings → API**, copie a *Project URL* e a chave pública *anon*.
-4. Preencha `supabaseUrl` e `supabaseAnonKey` em [`js/config.js`](js/config.js) e faça o commit.
+3. Em **Project Settings → API**, copie a *Project URL* e a chave *publishable* (ou *anon*).
+4. No GitHub, vá em **Settings → Secrets and variables → Actions → New repository secret** e crie:
+   - `SUPABASE_URL`: a URL do projeto (ex.: `https://abcd.supabase.co`)
+   - `SUPABASE_ANON_KEY`: a chave publishable/anon
+5. Rode o workflow de novo (push na `main` ou **Actions → Run workflow**).
 
-A chave *anon* é pública por natureza. As políticas de segurança (RLS) do `schema.sql` só permitem ler e inserir pontuações dentro de limites válidos; ninguém consegue editar nem apagar registros pelo site. Como todo jogo que roda só no navegador, alguém com conhecimento técnico pode enviar uma pontuação falsa. Para remover entradas indevidas, use o painel do Supabase (*Table Editor → scores*).
+O workflow troca os marcadores `__SUPABASE_URL__` e `__SUPABASE_ANON_KEY__` de [`js/config.js`](js/config.js) pelos valores dos secrets **só no site publicado**, então as chaves não ficam no código do repositório. Rodando localmente, o jogo usa o ranking local.
+
+> ⚠️ Como o jogo roda no navegador, quem abrir o site publicado consegue ver a URL e a chave (pelas ferramentas do desenvolvedor). Isso é normal: a chave *publishable/anon* foi feita para ser pública. A proteção do banco vem das políticas RLS do `schema.sql`, que só permitem ler e inserir pontuações válidas. **Nunca** use a chave *secret* / *service_role* no site.
+
+Como todo jogo que roda só no navegador, alguém com conhecimento técnico pode enviar uma pontuação falsa. Para remover entradas indevidas, use o painel do Supabase (*Table Editor → scores*).
 
 ## Rodar localmente
 

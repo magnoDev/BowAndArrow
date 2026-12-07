@@ -9,8 +9,11 @@
  * definição; a segurança vem das políticas RLS definidas no schema.sql.
  */
 window.GAME_CONFIG = {
-  supabaseUrl: process.env.DB_HOST,
-  supabaseAnonKey: process.env.DB_PASSWORD,
+  // Os valores abaixo são preenchidos automaticamente pelo GitHub Actions
+  // (.github/workflows/static.yml) a partir dos secrets SUPABASE_URL e
+  // SUPABASE_ANON_KEY no momento da publicação. Não coloque as chaves aqui.
+  supabaseUrl: '__SUPABASE_URL__',
+  supabaseAnonKey: '__SUPABASE_ANON_KEY__',
   table: 'scores',
   rankingSize: 20,
 };

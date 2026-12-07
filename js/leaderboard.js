@@ -4,6 +4,11 @@
   const cfg = window.GAME_CONFIG || {};
   const LOCAL_KEY = 'flechaLigeira.ranking.v1';
   const TABLE = encodeURIComponent(cfg.table || 'scores');
+  // Ignora valores ainda não preenchidos pelo deploy (ex.: '__SUPABASE_URL__'),
+  // para que o jogo rodando localmente use o ranking local sem erros.
+  const filled = (v) => (/^__.*__$/.test(String(v || '').trim()) ? '' : v);
+  cfg.supabaseUrl = filled(cfg.supabaseUrl);
+  cfg.supabaseAnonKey = filled(cfg.supabaseAnonKey);
   // Aceita a URL com ou sem "/rest/v1" e barras no final.
   const BASE = String(cfg.supabaseUrl || '').trim().replace(/\/+$/, '').replace(/\/rest\/v1$/i, '').replace(/\/+$/, '');
   const KEY = String(cfg.supabaseAnonKey || '').trim();

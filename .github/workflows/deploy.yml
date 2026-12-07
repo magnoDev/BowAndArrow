@@ -1,0 +1,11 @@
+# .github/workflows/deploy.yml
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy
+        env:
+          DB_PASSWORD: ${{ secrets.SUPABASE_ANON_KEY }}
+          DB_HOST: ${{ secrets.SUPABASE_URL }}
+        run: npm run deploy
